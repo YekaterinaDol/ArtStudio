@@ -13,16 +13,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import ru.university.artstudio.ui.bookings.BookingScreen
+import ru.university.artstudio.ui.bookings.BookingsViewModel
+import ru.university.artstudio.ui.bookings.MyBookingsScreen
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val bookingsViewModel: BookingsViewModel = viewModel()
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Image(
@@ -69,11 +74,36 @@ fun AppNavigation() {
                     val id = entry.arguments?.getString("id")?.toIntOrNull()
                     val workshop = workshops.find { it.id == id }
                     if (workshop != null) {
-                        DetailsScreen(workshop, onBook = { navController.navigate("booking/$id") })
+                        DetailsScreen(
+                            workshop = workshop,
+                            onBook = { navController.navigate("booking/${workshop.id}") }
+                        )
                     }
                 }
-                composable("booking/{id}") { Text("Форма записи: часть 3", Modifier.padding(16.dp)) }
-                composable("bookings") { Text("Мои записи: часть 3", Modifier.padding(16.dp)) }
+
+                composable(route = "booking/{id}") { entry ->
+                    val id = entry.arguments?.getString("id")?.toIntOrNull()
+                    val workshop = workshops.find { it.id == id }
+                    if (workshop != null) {
+                        BookingScreen(
+                            workshopId = workshop.id.toString(),
+                            workshopTitle = workshop.title,
+                            workshopDate = workshop.date,
+                            unitPrice = workshop.price,
+                            viewModel = bookingsViewModel,
+                            onBookingSuccess = {
+                                navController.navigate("bookings") {
+                                    popUpTo("catalog")
+                                }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+
+                composable("bookings") {
+                    MyBookingsScreen(viewModel = bookingsViewModel)
+                }
                 composable("works") { Text("Мои работы: часть 4", Modifier.padding(16.dp)) }
             }
         }
